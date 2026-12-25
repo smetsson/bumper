@@ -5,7 +5,7 @@ const DAYS={squat:'Squat day',bench:'Bench day',deadlift:'Deadlift day',build:'B
 // pct is of the training max (90% of the estimated max). d = deadlift sets x reps
 const WEEKS=[null,
 {n:'Volume',p:.72,s:4,r:8,d:[4,6],rest:120},{n:'Volume',p:.76,s:4,r:8,d:[4,6],rest:120},{n:'Volume',p:.80,s:4,r:8,d:[4,6],rest:120},
-{n:'Light',p:.68,s:3,r:5,d:[2,5],rest:90,light:1},
+{n:'Volume',p:.82,s:4,r:8,d:[4,6],rest:120},
 {n:'Strength',p:.84,s:4,r:5,d:[3,5],rest:150},{n:'Strength',p:.88,s:4,r:5,d:[3,5],rest:150},{n:'Strength',p:.92,s:4,r:4,d:[3,4],rest:150},
 {n:'Light',p:.74,s:3,r:4,d:[2,4],rest:90,light:1},
 {n:'Heavy',p:.95,s:4,r:3,d:[3,3],rest:180},{n:'Heavy',p:1,s:4,r:2,d:[3,2],rest:180},{n:'Heavy',p:1.05,s:3,r:1,d:[2,1],rest:180},
