@@ -11,6 +11,9 @@ const WEEKS=[null,
 {n:'Heavy',p:.95,s:4,r:3,d:[3,3],rest:180},{n:'Heavy',p:1,s:4,r:2,d:[3,2],rest:180},{n:'Heavy',p:1.05,s:3,r:1,d:[2,1],rest:180},
 {n:'Light',p:.80,s:3,r:2,d:[2,2],rest:120,light:1},
 {n:'Test',test:1,light:1,p:1,s:3,r:1,d:[3,1],rest:240}];
+// Weeks 4 and 8 can be a light or a normal week. The one not in WEEKS is here; weekAt picks by the user's setting.
+const ALT={4:{n:'Light',p:.68,s:3,r:5,d:[2,5],rest:90,light:1},8:{n:'Strength',p:.93,s:4,r:4,d:[3,4],rest:150}};
+const weekAt=(s,w)=>ALT[w]&&!!s.light?.[w]!==!!WEEKS[w].light?ALT[w]:WEEKS[w];
 const blockOf=w=>w<5?0:w<9?1:2;
 // ratio x lift = starting weight for about 11 reps; inc = step; u = unit note
 const EX={
@@ -73,7 +76,7 @@ function levelOf(t,max){let i=-1;while(i<4&&max>=t[i+1])i++;return{i,next:i<4?t[
 const snap=(e,w)=>e.db?(w<=10?Math.max(1,Math.round(w)):Math.round(w/2)*2):Math.max(e.inc,rnd(w,e.inc));
 const up=(e,w)=>snap(e,w+(e.db?(w<10?1:2):e.inc)),down=(e,w)=>{const n=w-(e.db?(w<=10?1:2):e.inc);return n>0?snap(e,n):e.db?1:0};
 function norm(s){
- s=clone(s);const o={pr:{},tm:{},cycle:Math.max(1,num(s.cycle,1)|0),week:Math.min(13,Math.max(1,num(s.week,1)|0)),done:(s.done||[]).filter(k=>DAYS[k]),acc:s.acc||{},swap:s.swap||{},bar:num(s.bar,20),step:num(s.step,1)||1,bw:num(s.bw,0),hf:num(s.hf,0),sex:s.sex==='m'||s.sex==='f'?s.sex:'',dob:/^\d{4}-\d\d-\d\d$/.test(s.dob)?s.dob:'',tested:s.tested||{},last:s.last||null,notes:s.notes||[]};
+ s=clone(s);const o={pr:{},tm:{},cycle:Math.max(1,num(s.cycle,1)|0),week:Math.min(13,Math.max(1,num(s.week,1)|0)),done:(s.done||[]).filter(k=>DAYS[k]),acc:s.acc||{},swap:s.swap||{},bar:num(s.bar,20),step:num(s.step,1)||1,bw:num(s.bw,0),hf:num(s.hf,0),sex:s.sex==='m'||s.sex==='f'?s.sex:'',dob:/^\d{4}-\d\d-\d\d$/.test(s.dob)?s.dob:'',tested:s.tested||{},last:s.last||null,notes:s.notes||[],light:{4:!!s.light?.[4],8:s.light?.[8]!==false}};
  for(const l in LIFTS){o.pr[l]=num(s.pr?.[l]);o.tm[l]=num(s.tm?.[l])||o.pr[l]*.9}
  return o}
 function warm(st,W,lift,heavy){
@@ -88,7 +91,7 @@ function accTarget(st,id,week,rg){
  else{w=e.l?st.pr[e.l]*e.q*(1+11/30)/(1+((lo+hi)/2)/30):0;est=!!e.l}
  return{w:w?snap(e,w):0,lo,hi,reps,est}}
 function build(st,key,ease){
- const W=WEEKS[st.week],blocks=[],f=ease?.9:1;
+ const W=weekAt(st,st.week),blocks=[],f=ease?.9:1;
  if(key==='build'){/* accessories only, below */}
  else if(W.test){const E=st.tm[key]/.9,a=[.93,1.01,1.04].map(p=>rnd(E*p,st.step));
   blocks.push({items:[{lift:key,n:LIFTS[key],test:1,sets:[...warm(st,a[0],key,1),...a.map(w=>({t:'try',w,lo:1,hi:1,r:1,rest:240}))]}]})}
@@ -113,7 +116,7 @@ function order(blocks){const o=[];blocks.forEach((b,bi)=>{const m=Math.max(...b.
 function minutes(blocks){let t=60;for(const [b,i,s] of order(blocks)){const it=blocks[b].items[i],x=it.sets[s];t+=x.r*(EX[it.id]?.sec?1:3.5)*(EX[it.id]?.each?2:1)+10+x.rest}return Math.round(t/60)}
 // Applies one finished session to the plan and says what changed
 function apply(st0,d,now){
- const st=norm(st0),W=WEEKS[d.week],notes=[];
+ const st=norm(st0),W=weekAt(st,d.week),notes=[];
  for(const b of d.blocks)for(const it of b.items){
   if(it.lift&&!it.second){const l=it.lift,work=it.sets.filter(s=>s.t!=='warm');
    if(it.test){const best=Math.max(0,...work.filter(s=>s.done&&s.r>0).map(s=>s.w));
@@ -136,4 +139,4 @@ function clash(st,key,now){if(!st.last)return'';const g=day(now)-day(st.last.ts)
  if(g<1)return'You already trained today. Leave this one for tomorrow if you can.';
  const legs=['squat','deadlift'];if(g<2&&legs.includes(key)&&legs.includes(p)&&p!==key)return`You did ${DAYS[p].toLowerCase()} yesterday and this is heavy on the same muscles.`;
  return''}
-if(typeof self!=='undefined')self.logic={standards,levelOf,ageOn,norm,build,minutes,apply,order,clash,WEEKS,KEYS,EX,accTarget};
+if(typeof self!=='undefined')self.logic={standards,levelOf,ageOn,norm,build,minutes,apply,order,clash,WEEKS,weekAt,KEYS,EX,accTarget};

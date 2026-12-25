@@ -18,7 +18,7 @@ function render(){
  $('#app').innerHTML=!st?setup():d?active(e):fin?finished():{today,plan,progress,timer,numbers}[view](e);
  $('#nav').innerHTML=st&&!d?navBar():'';dock();scrolled()}
 // Once the plate dial scrolls away, the dock shows the time instead
-const scrolled=()=>{const x=$('.hero .dial');document.body.classList.toggle('scrolled',!!x&&x.getBoundingClientRect().bottom<140)};
+const scrolled=()=>{const x=$('.hero .dial');document.body.classList.toggle('scrolled',!!x&&x.getBoundingClientRect().bottom<140);const h=$('.hero');document.body.classList.toggle('past',!!h&&h.getBoundingClientRect().bottom<50)};
 addEventListener('scroll',scrolled,{passive:true});
 const cur=()=>order(d.blocks).find(([b,i,s])=>!d.blocks[b].items[i].sets[s].done)||null;
 const at=p=>{const [b,i,s]=typeof p==='string'?p.split('-').map(Number):p;return d.blocks[b].items[i].sets[s]};
@@ -136,6 +136,7 @@ const A={
  async undo(){if(!two('undo'))return;const h=hist[0];if(!h?.before)return;const ns=norm(h.before);try{await save('app/state',ns);st=ns;await db.doc('sessions/'+h.id).delete();hist=hist.filter(x=>x.id!==h.id)}catch{err='Undo did not save. Try again.'}render();charts()},
  async create(){const pr={};for(const l in LIFTS)pr[l]=num($('#new-'+l).value);if(Object.values(pr).some(x=>x<20||x>500)){const e=$('#err');e.hidden=false;e.textContent='Enter a max between 20 and 500 kg for each lift.';return}st=norm({pr});await saveState();ls.set('setup',null);show('today')},
  retry(){location.reload()},
+ light(v){st.light={...st.light,[v]:!st.light[v]};planWeek=+v;saveState();render()},
  pw(v){planWeek=+v;render()},hint(){ls.set('hint',1);render()},
  async copy(){const t=dump();try{await navigator.clipboard.writeText(t);msg='Copied. Paste it where you want to restore it.'}catch{impTxt=t;msg='Copying was blocked. Select the text in the box and copy it yourself.'}render()},
  async file(){const n='bumper-backup-'+new Date().toLocaleDateString('sv')+'.json',f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}msg='Backup ready.'}catch(e){msg=e?.name==='AbortError'?'':'Could not save the file. Use Copy my data instead.'}render()},
@@ -152,7 +153,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('input',e=>{if(e.target.id?.startsWith('new-')){const s=ls.get('setup')||{};s[e.target.id]=e.target.value;ls.set('setup',s)}});
 document.addEventListener('change',e=>{const i=e.target;
  if(i.dataset.f){const s=at(i.dataset.p),[b,x,n]=i.dataset.p.split('-').map(Number),v=Math.max(0,num(i.value,s[i.dataset.f]));if(i.dataset.f==='r')s.r=Math.round(v);else{s.w=v;if(s.t==='work')d.blocks[b].items[x].sets.slice(n+1).forEach(o=>{if(!o.done&&o.t==='work')o.w=v})}i.value=i.dataset.f==='w'?kg(s.w):s.r;saveDraft();sync()}
- else if(i.dataset.swap){const [b,x]=i.dataset.swap.split('-').map(Number),o=d.blocks[b].items[x];st.swap[o.slot]=i.value;const z=o.sets.slice(-1)[0],n=accItem(st,i.value,o.cfg,WEEKS[d.week],d.ease?.9:1);if(z.end)Object.assign(n.sets.slice(-1)[0],{rest:z.rest,end:1});n.sets.forEach(s=>s.pw=s.w);d.blocks[b].items[x]=n;saveState();saveDraft();render()}
+ else if(i.dataset.swap){const [b,x]=i.dataset.swap.split('-').map(Number),o=d.blocks[b].items[x];st.swap[o.slot]=i.value;const z=o.sets.slice(-1)[0],n=accItem(st,i.value,o.cfg,weekAt(st,d.week),d.ease?.9:1);if(z.end)Object.assign(n.sets.slice(-1)[0],{rest:z.rest,end:1});n.sets.forEach(s=>s.pw=s.w);d.blocks[b].items[x]=n;saveState();saveDraft();render()}
  else if(i.dataset.n&&st&&!i.id.startsWith('new-')){const k=i.dataset.n,v=num(i.value);
   if(k.startsWith('pr-')){const l=k.slice(3);if(v>=20&&v<=500&&v!==st.pr[l]){st.pr[l]=v;st.tm[l]=v*.9;delete st.tested[l]}else i.value=kg(st.pr[l])}
   else if(k==='week'){st.week=v;st.done=[];st.notes=[]}else if(k==='bar'){if(v>=5&&v<=30)st.bar=v;else i.value=kg(st.bar)}else if(k==='sex'||k==='dob')st[k]=i.value;else st[k]=v;saveState();const L=$('#lv');if(L)L.innerHTML=levels()}});
