@@ -47,7 +47,7 @@ function autoTick(now){const a=d.auto;let hit=false,c;
   const n=cur();if(!n||n[0]!==0){d.auto=null;d.rest=s.rest?t+s.rest*1000:null;if(!n)d.end=t}}
  if(!hit)return;saveDraft();
  if(document.activeElement?.closest?.('.set')){document.querySelectorAll('.tick').forEach(b=>{const x=at(b.dataset.p).done;b.setAttribute('aria-pressed',!!x);b.closest('.set').classList.toggle('ok',!!x)});$('#hc').innerHTML=heroCur();dock()}else render()}
-let beeped=0,ac=null;
+let beeped=0,ac=null,stuck=false; // stuck: sound did not wake after a tap, so the next tap makes a new one
 function tick(){if(!d)return;const now=Date.now();if(d.auto&&now>=d.auto.next+d.auto.wk*1000)return autoTick(now);const t=$('#tm'),p=$('#ph'),e=$('#el');if(e)e.textContent=mmss((now-d.start)/1000);if(!t)return;
  if(!cur()){t.textContent=mmss(((d.end||now)-d.start)/1000);p.textContent='Session time';return}
  if(d.auto){const l=(d.auto.next-now)/1000,k=Math.ceil(l),id=d.auto.next+':'+k;
@@ -151,7 +151,7 @@ function parseBackup(t){try{const x=JSON.parse(t);if(x.app!=='barbell-plan'||!x.
 document.addEventListener('input',e=>{if(e.target.id==='imp')impTxt=e.target.value});
 document.addEventListener('change',async e=>{if(e.target.id==='impf'&&e.target.files[0]){impTxt=await e.target.files[0].text();msg='File loaded. Tap Restore this backup.';render()}});
 function sync(){document.querySelectorAll('.set input').forEach(i=>{if(i!==document.activeElement)i.value=i.dataset.f==='w'?kg(at(i.dataset.p).w):at(i.dataset.p).r});const h=$('#hc');if(h)h.innerHTML=heroCur();const rb=$('.dock [data-a=rep]'),rv=$('#rv');if(rb&&rv)rv.textContent=at(rb.dataset.p).r;dockText()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!NATIVE)try{ac??=new (self.AudioContext||self.webkitAudioContext)();const x=ac;x.resume();setTimeout(()=>{if(ac===x&&x.state!=='running'){ac=null;x.close().catch(()=>{})}},600)}catch{}A[b.dataset.a](b.dataset.v,b.dataset.p)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!NATIVE)try{if(ac&&stuck&&ac.state!=='running'){ac.close().catch(()=>{});ac=null}ac??=new (self.AudioContext||self.webkitAudioContext)();stuck=false;const x=ac;x.resume().catch(()=>{});setTimeout(()=>{stuck=ac===x&&x.state!=='running'},600)}catch{}A[b.dataset.a](b.dataset.v,b.dataset.p)});
 document.addEventListener('input',e=>{if(e.target.id?.startsWith('new-')){const s=ls.get('setup')||{};s[e.target.id]=e.target.value;ls.set('setup',s)}});
 document.addEventListener('change',e=>{const i=e.target;
  if(i.dataset.f){const s=at(i.dataset.p),[b,x,n]=i.dataset.p.split('-').map(Number),v=Math.max(0,num(i.value,s[i.dataset.f]));if(i.dataset.f==='r')s.r=Math.round(v);else{s.w=v;if(s.t==='work')d.blocks[b].items[x].sets.slice(n+1).forEach(o=>{if(!o.done&&o.t==='work')o.w=v})}i.value=i.dataset.f==='w'?kg(s.w):s.r;saveDraft();sync()}
