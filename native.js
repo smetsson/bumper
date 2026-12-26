@@ -7,9 +7,25 @@ function cues(){const o=[],add=(t,k,say)=>o.push({t:Math.round(t),k,...(say&&TC.
   else if(d.rest){count(d.rest);add(d.rest,'go')}}
  else if(R&&!R.paused&&R.fin==null){let t=R.start;R.ph.forEach((p,i)=>{if(i)add(t,p.k==='work'?'go':'rest',p.say);if(p.s==null)return;t+=p.s*1000;count(t);if(i===R.ph.length-1)add(t,'end')})}
  return o.sort((a,b)=>a.t-b.t)}
+// What the lock screen shows, planned the same way: from time t (0 = already now) until the next entry.
+// end = count down to it, up = count up from it
+function liveView(){const o=[],add=(t,k,head,line,sub,x={})=>o.push({t:Math.round(t),k,head,line,sub:sub||'',...x});
+ if(d){const c=cur();if(!c){add(0,'done','Done','All sets done','Open Bumper to finish');return o}
+  const show=p=>{const it=itemAt(p),s=at(p),e=EX[it.id],w=s.w?kg(s.w)+' kg':'Bodyweight',n=e?.max&&s.t==='work'?'max reps':(s.t==='work'?s.r:s.lo)+(e?.sec?' sec':'');
+   return[it.n,`${w} x ${n}, ${s.t==='warm'?'warm-up':s.t==='try'?'max attempt':setNo(p).toLowerCase()}`]};
+  if(d.auto){const all=order(d.blocks).filter(([b,i,s])=>!d.blocks[b].items[i].sets[s].done),own=all.filter(p=>p[0]===0);let t=d.auto.next,from=0;
+   own.forEach((p,i)=>{const [a,b]=show(p);add(from,'rest',from||p[2]&&d.blocks[0].items[0].sets[p[2]-1].t==='work'?'Rest':'Get ready',a,b,{end:Math.round(t)});from=t+d.auto.wk*1000;add(t,'lift','Lift',a,b);
+    if(i<own.length-1)t+=(d.auto.iv+(i?0:d.auto.add||0))*1000;
+    else if(all.length>own.length){const [x,y]=show(all[own.length]),e=from+at(p).rest*1000;if(e>from)add(from,'rest','Rest',x,y,{end:Math.round(e)});add(e,'lift','Go',x,y)}
+    else add(from,'done','Done','All sets done','Open Bumper to finish')})}
+  else{const [a,b]=show(c);if(d.rest&&d.rest>Date.now())add(0,'rest','Rest',a,b,{end:Math.round(d.rest)});add(d.rest||0,'lift',d.rest?'Go':'Up now',a,b)}}
+ else if(R&&!where(Date.now()).done){const name=MODES[R.mode][0];if(R.paused){const w=where(Date.now());add(0,'rest','Paused',w.p.l||'Get ready',name);return o}
+  let t=R.start;R.ph.forEach((p,i)=>{const nx=R.ph[i+1];add(i?t:0,p.k==='work'?'lift':'rest',p.k==='ready'?'Get ready':p.k==='rest'?'Rest':'Work',p.k==='work'?p.l:nx?.l||name,name,R.mode==='time'&&p.k==='work'?{up:Math.round(t)}:p.s==null?{}:{end:Math.round(t+p.s*1000)});if(p.s!=null){t+=p.s*1000;if(!nx)add(t,'done','Done',name+' finished','')}});
+  const now=Date.now();return o.filter((e,i)=>!(o[i+1]&&o[i+1].t<=now))}
+ const now=Date.now();return o.filter((e,i)=>!(o[i+1]&&o[i+1].t<=now&&o[i+1].t))}
 if(NATIVE){
- let sent='',on=null,bt;
- const push=()=>{if(!ready)return;const c=cues(),j=JSON.stringify(c);if(j!==sent){sent=j;toNative('cues',{list:c})}const a=!!d||!!(R&&!R.paused&&!where(Date.now()).done);if(a!==on)toNative('awake',{on:on=a})};
+ let sent='',seen='',on=null,bt;
+ const push=()=>{if(!ready)return;const c=cues(),j=JSON.stringify(c);if(j!==sent){sent=j;toNative('cues',{list:c})}const v=liveView(),q=JSON.stringify([v,d?.key]);if(q!==seen){seen=q;toNative('live',{list:v,day:d?d.key:'timer'})}const a=!!d||!!(R&&!R.paused&&!where(Date.now()).done);if(a!==on)toNative('awake',{on:on=a})};
  setInterval(push,100);document.addEventListener('click',()=>setTimeout(push));document.addEventListener('visibilitychange',push);
  // The copy leaves out the undo data of all but the newest session, to stay small
  const copy=()=>{if(!st)return;const s=hist.map(({before,...h},i)=>i?h:{...h,before});toNative('backup',{text:JSON.stringify({app:'barbell-plan',v:1,state:st,sessions:s}),count:s.length})};

@@ -32,6 +32,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     weak var web: WKWebView?
     private let sounds = SoundPlayer()
     private let backup = BackupStore()
+    private let lockScreen = LockScreen()
 
     override init() {
         super.init()
@@ -47,6 +48,8 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         case "cues":
             let list = (body["list"] as? [[String: Any]] ?? []).compactMap(Cue.init)
             sounds.schedule(list)
+        case "live":
+            lockScreen.show((body["list"] as? [[String: Any]] ?? []).compactMap(LockScreen.Step.init), day: body["day"] as? String ?? "")
         case "test":
             let now = Date()
             sounds.schedule([Cue(time: now.addingTimeInterval(0.2), kind: .go, say: body["say"] as? String)])
