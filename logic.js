@@ -38,10 +38,10 @@ calf:{n:'Standing calf raise',k:'i',l:'squat',q:.6,inc:2.5}};
 Object.assign(EX,{barCurl:{n:'Barbell curl',k:'i',l:'bench',q:.28,inc:1},crunch:{n:'Cable crunch',k:'i',l:'bench',q:.35,inc:2.5},csRow:{db:1,n:'Chest-supported dumbbell row',k:'c',l:'bench',q:.22,inc:2,u:'per hand'},
 split:{db:1,n:'Bulgarian split squat',k:'c',l:'squat',q:.13,inc:2,u:'per hand',each:1},lunge:{db:1,n:'Walking lunge',k:'c',l:'squat',q:.13,inc:2,u:'per hand',each:1}});
 const ACC={
-squat:[[['inclineDb','machPress','dip'],['dbRow','cableRow','bbRow']],[['legCurl','backExt'],['legRaise','crunches','plank']]],
-bench:[[['lightSquat','legPress','legExt','goblet'],['pullup','pulldown']],[['lateral','cableLat'],['pushdown','ohTri']]],
+squat:[[['lateral','cableLat'],['dbRow','cableRow','bbRow']],[['legCurl','backExt'],['legRaise','crunches','plank']]],
+bench:[[['lightSquat','legPress','legExt','goblet'],['pullup','pulldown']],[['inclineDb','machPress','dip'],['pushdown','ohTri']]],
 deadlift:[[['shPress','machSh'],['pulldown','pullup']],[['facePull','rearFly'],['crunches','plank','legRaise']]],
-build:[[['inclineBar','pausedBench','inclineDb']],[['dbRow','cableRow'],['shPress','machSh']],[['dbCurl','ezCurl','curl'],['pushup','dip']],[['hammer','cableCurl'],['pushdown','ohTri']]]};
+build:[[['pausedBench','inclineBar','inclineDb']],[['dbRow','cableRow'],['legExt','legPress','goblet']],[['dbCurl','ezCurl','curl'],['pushup','dip']],[['hammer','cableCurl'],['pushdown','ohTri']]]};
 // Build day keeps its own rep ranges and rests, and is trained to about RPE 9
 const BUILD={rg:[[[6,8]],[[6,8],[12,15]],[[10,12],[10,20]],[[8,10],[12,15]]],rest:[120,90,60,60]};
 const RANGE={c:[[10,12],[8,10],[6,8]],i:[[12,15],[10,12],[10,12]]};
@@ -125,6 +125,8 @@ function apply(st0,d,now){
    else if(!W.light&&!d.ease&&work.length&&work.every(s=>s.done)){
     const miss=work.reduce((a,s)=>a+(s.w<=s.pw?Math.max(0,s.lo-s.r):0),0),tot=work.reduce((a,s)=>a+s.lo,0),z=work[work.length-1],old=st.tm[l];let m=1;
     if(miss)m=miss/tot>.2?.95:.975;else if(z.w<z.pw*.97)m=.975;
+    // All reps done but nothing left: the estimate is too high. Weeks 10 and 11 are meant to feel like that.
+    else if(d.rir===0&&z.r<=z.lo&&z.w<=z.pw&&d.week!==10&&d.week!==11)m=.975;
     else if(d.rir!=null){const n=Math.min(15,z.r+d.rir),e=z.w*36/(37-n)*.9;if(e>old*1.02)m=Math.min(1.025,1+(e/old-1)/2)}
     st.tm[l]=old*m;if(m!==1)notes.push(`${LIFTS[l]}: working estimate ${m>1?'up':'down'} from ${kg(rnd(old/.9,.5))} to ${kg(rnd(st.tm[l]/.9,.5))} kg.`)}}
   else if(it.id&&!EX[it.id].pct){const e=EX[it.id],work=it.sets.filter(s=>s.t==='work'&&s.done);if(!work.length)continue;
@@ -138,5 +140,6 @@ function advance(st,key){if(!st.done.includes(key))st.done.push(key);if(st.done.
 function clash(st,key,now){if(!st.last)return'';const g=day(now)-day(st.last.ts),p=st.last.key;
  if(g<1)return'You already trained today. Leave this one for tomorrow if you can.';
  const legs=['squat','deadlift'];if(g<2&&legs.includes(key)&&legs.includes(p)&&p!==key)return`You did ${DAYS[p].toLowerCase()} yesterday and this is heavy on the same muscles.`;
+ const press=['bench','build'];if(g<2&&press.includes(key)&&press.includes(p)&&p!==key)return`You did ${DAYS[p].toLowerCase()} yesterday and this has heavy pressing again.`;
  return''}
 if(typeof self!=='undefined')self.logic={standards,levelOf,ageOn,norm,build,minutes,apply,order,clash,WEEKS,weekAt,KEYS,EX,accTarget};
