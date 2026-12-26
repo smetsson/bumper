@@ -1,5 +1,6 @@
 import AudioToolbox
 import AVFoundation
+import UIKit
 
 struct Cue {
     enum Kind: String { case tick, go, rest, end }
