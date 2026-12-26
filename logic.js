@@ -19,7 +19,7 @@ const blockOf=w=>w<5?0:w<9?1:2;
 const EX={
 inclineDb:{db:1,n:'Incline dumbbell press',k:'c',l:'bench',q:.25,inc:2,u:'per hand'},machPress:{n:'Machine chest press',k:'c',l:'bench',q:.5,inc:2.5},dip:{n:'Dips',k:'c',q:0,inc:2.5,u:'added'},
 dbRow:{db:1,n:'One-arm dumbbell row',k:'c',l:'bench',q:.26,inc:2,each:1,per:'arm'},cableRow:{n:'Seated cable row',k:'c',l:'bench',q:.55,inc:2.5},bbRow:{bar:1,n:'Bent-over barbell row',k:'c',l:'bench',q:.55,inc:2},
-legCurl:{n:'Leg curl',k:'i',l:'squat',q:.39,inc:2.5},backExt:{n:'Back extension',k:'i',q:0,inc:2.5,u:'added'},
+legCurl:{n:'Leg curl',k:'i',l:'squat',q:.39,inc:2.5},backExt:{tip:'Bend at your hips, not your lower back. Stop with 1 or 2 good reps left.',n:'Back extension',k:'i',q:0,inc:2.5,u:'added'},
 legRaise:{n:'Hanging leg raise',k:'i',q:0,inc:1,u:'added'},crunches:{n:'Crunch',k:'i',q:0,inc:0,rg:[15,25]},plank:{n:'Plank',k:'i',q:0,inc:0,rg:[30,60],sec:1},
 legExt:{n:'Leg extension',k:'i',l:'squat',q:.45,inc:2.5},
 pullup:{n:'Pull-up',k:'c',q:0,inc:1,u:'added'},pulldown:{n:'Lat pulldown',k:'c',l:'bench',q:.55,inc:2.5},
@@ -38,7 +38,7 @@ calf:{n:'Standing calf raise',k:'i',l:'squat',q:.6,inc:2.5}};
 Object.assign(EX,{barCurl:{n:'Barbell curl',k:'i',l:'bench',q:.28,inc:1},crunch:{n:'Cable crunch',k:'i',l:'bench',q:.35,inc:2.5},csRow:{db:1,n:'Chest-supported dumbbell row',k:'c',l:'bench',q:.22,inc:2,u:'per hand'},
 split:{db:1,n:'Bulgarian split squat',k:'c',l:'squat',q:.13,inc:2,u:'per hand',each:1},lunge:{db:1,n:'Walking lunge',k:'c',l:'squat',q:.13,inc:2,u:'per hand',each:1}});
 const ACC={
-squat:[[['lateral','cableLat'],['dbRow','cableRow','bbRow']],[['legCurl','backExt'],['legRaise','crunches','plank']]],
+squat:[[['lateral','cableLat'],['dbRow','cableRow','bbRow']],[['backExt','legCurl'],['legRaise','crunches','plank']]],
 bench:[[['lightSquat','legPress','legExt','goblet'],['pullup','pulldown']],[['inclineDb','machPress','dip'],['pushdown','ohTri']]],
 deadlift:[[['shPress','machSh'],['pulldown','pullup']],[['facePull','rearFly'],['crunches','plank','legRaise']]],
 build:[[['pausedBench','inclineBar','inclineDb']],[['dbRow','cableRow'],['legExt','legPress','goblet']],[['dbCurl','ezCurl','curl'],['pushup','dip']],[['hammer','cableCurl'],['pushdown','ohTri']]]};
