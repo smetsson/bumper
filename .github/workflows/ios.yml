@@ -1,0 +1,38 @@
+# Builds the iPhone app and runs it in a simulator, to catch mistakes before it goes to Xcode. Signs and uploads nothing.
+name: iPhone app check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '*.js', '*.css', 'index.html', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/Bumper.xcodeproj -scheme Bumper -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning:|BUILD" 
+      - name: Run in the simulator
+        run: |
+          set -e
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Bumper.app
+          mkdir -p shots
+          # A 5 second interval timer; then the app goes to the background while it runs
+          export SIMCTL_CHILD_BUMPER_JS="setTimeout(async()=>{st=norm({pr:{squat:90,bench:90,deadlift:130}});await saveState();show('today');setTimeout(()=>{TC.mode='emom';TC.emom={iv:5,n:4};show('timer');A.tgo()},9000)},1500)"
+          xcrun simctl launch "$ID" com.smetsson.bumper
+          sleep 9; xcrun simctl io "$ID" screenshot shots/train.png
+          sleep 7; xcrun simctl io "$ID" screenshot shots/timer.png
+          xcrun simctl launch "$ID" com.apple.Preferences
+          sleep 32
+          xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'subsystem == "com.smetsson.bumper"' | tee shots/log.txt
+          grep -q "page ready" shots/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots, path: shots}

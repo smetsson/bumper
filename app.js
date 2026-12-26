@@ -30,12 +30,14 @@ function hfSets(){const c=cur();if(!c||c[0]!==0||d.blocks[0].items.length>1)retu
 const workSec=s=>Math.max(10,Math.round((s.r*3.5+8)/5)*5),ivMin=s=>workSec(s)+30;
 const ivOf=s=>Math.min(600,Math.max(ivMin(s),s.rest+workSec(s)+st.hf));
 const setNo=c=>{const w=itemAt(c).sets.map((x,i)=>[x,i]).filter(([x])=>x.t==='work');return`Set ${w.findIndex(([,i])=>i===c[2])+1} of ${w.length}`};
-function tone(f,l,o=0){if(!ac)return;try{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=f;g.gain.value=.3;s.connect(g).connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+l)}catch{}}
+// iPhones put web sound to sleep between taps, so wake it before every beep. Too late is worse than silent.
+function hear(f){if(!ac||NATIVE)return;const t=Date.now();if(ac.state==='running')return f();ac.resume().then(()=>Date.now()-t<1000&&f()).catch(()=>{})}
+function tone(f,l,o=0){hear(()=>{try{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=f;g.gain.value=.3;s.connect(g).connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+l)}catch{}})}
 /* Spoken calls: the phone's own voice first (instant, offline); a Claude voice if that one has not started in time */
 let tts=null,sayN=0,utt=null;
 const callOf=(w,i,n)=>n<2?'':i===n?'Last '+w.toLowerCase():w+' '+i;
-function primeVoice(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;self.speechSynthesis.speak(u)}catch{}} // iPhones only allow speech first started by a tap
-function say(x){if(!x||!TC.voice)return;const id=++sayN;let ok=false;
+function primeVoice(){if(NATIVE)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;self.speechSynthesis.speak(u)}catch{}} // iPhones only allow speech first started by a tap
+function say(x){if(!x||!TC.voice||NATIVE)return;const id=++sayN;let ok=false;
  const backup=()=>{if(ok||id!==sayN)return;ok=true;try{self.speechSynthesis.cancel()}catch{}try{tts?.speak(x,{language:'en'})?.catch?.(()=>{})}catch{}};
  try{const y=self.speechSynthesis;if(y.speaking)y.cancel();utt=new SpeechSynthesisUtterance(x);utt.lang='en-US';utt.onstart=()=>{ok=true};utt.onerror=backup;y.speak(utt);setTimeout(backup,1200)}catch{backup()}}
 const sayAfterBeep=x=>x&&setTimeout(()=>say(x),700);
@@ -51,12 +53,12 @@ function tick(){if(!d)return;const now=Date.now();if(d.auto&&now>=d.auto.next+d.
  if(d.auto){const l=(d.auto.next-now)/1000,k=Math.ceil(l),id=d.auto.next+':'+k;
   if(l>0){t.textContent=mmss(k);p.textContent=setNo(cur())+' starts in';if(k<=3&&toned!==id){toned=id;tone(700,.12)}}
   else{t.textContent='Lift';p.textContent=setNo(cur());const g=d.auto.next+':go';if(toned!==g){toned=g;if(l>-3){tone(1100,.7);const [i,n]=setNo(cur()).match(/\d+/g).map(Number);sayAfterBeep(callOf('Set',i,n));try{navigator.vibrate?.(500)}catch{}}}}return}
- if(d.rest){const l=(d.rest-now)/1000;t.textContent=l>0?mmss(Math.ceil(l)):'Go';p.textContent=l>0?'Rest, then':'Rest is over';if(l<=0&&beeped!==d.rest){beeped=d.rest;if(l>-3)beep()}return}
+ if(d.rest){const l=(d.rest-now)/1000;t.textContent=l>0?mmss(Math.ceil(l)):'Go';p.textContent=l>0?'Rest, then':'Rest is over';const k=Math.ceil(l),id=d.rest+':'+k;if(l>0&&k<=3&&toned!==id){toned=id;tone(700,.12)}if(l<=0&&beeped!==d.rest){beeped=d.rest;if(l>-3)beep()}return}
  if(d.lastP&&at(d.lastP).done){t.textContent='Go';p.textContent='No rest, straight to'}else{t.textContent='Ready';p.textContent='First up'}}
 setInterval(()=>{tick();dialTick()},250);
-function beep(){try{navigator.vibrate?.([200,100,200])}catch{}if(!ac)return;try{[0,.25,.5].forEach((o,i)=>{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=i===2?1100:800;g.gain.value=.25;s.connect(g).connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+.16)})}catch{}}
-let lock=null;const awake=async()=>{lock=null;try{lock=await navigator.wakeLock?.request('screen')||null}catch{}const n=$('#lk');if(n)n.hidden=!!lock;lock?.addEventListener?.('release',()=>{lock=null})};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(d||R))awake()});
+function beep(){try{navigator.vibrate?.([200,100,200])}catch{}tone(1100,.7)}
+let lock=null;const awake=async()=>{lock=null;if(NATIVE)lock=NATIVE;else try{lock=await navigator.wakeLock?.request('screen')||null}catch{}const n=$('#lk');if(n)n.hidden=!!lock;lock?.addEventListener?.('release',()=>{lock=null})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;ac?.resume().catch(()=>{});if(d||R)awake()});
 /* ---------- standalone workout timer ---------- */
 const TC={mode:'emom',voice:true,emom:{iv:135,n:4},amrap:{t:720,n:1,rest:60},time:{cap:1200},tabata:{n:8,w:20,r:10},mix:{n:3,segs:[{k:'work',s:60},{k:'rest',s:30}]},...(ls.get('timer')||{})};
 let R=ls.get('timerRun'),rTone='';
@@ -114,7 +116,7 @@ const A={
  start(){R=null;saveT();const k=curKey();d={key:k,week:st.week,cycle:st.cycle,ease,start:Date.now(),blocks:planned(k,ease),rir:null,rest:null};awake();saveDraft();render();scrollTo(0,0)},
  skip(){if(!two('skip'))return;const k=curKey(),ns=norm(st);advance(ns,k);ns.notes=[];record({key:k,ts:Date.now(),skipped:true},ns)},
  done(){if(quick())return;doneSet(cur().join('-'));saveDraft();render()},miss(){if(quick())return;doneSet(cur().join('-'),0);saveDraft();render()},
- tvoice(){TC.voice=!TC.voice;saveT();render()},ttest(){tone(1100,.7);if(TC.voice){primeVoice();sayAfterBeep('Round 1')}},
+ tvoice(){TC.voice=!TC.voice;saveT();render()},ttest(){if(NATIVE)return toNative('test',{say:TC.voice?'Round 1':''});tone(1100,.7);if(TC.voice){primeVoice();sayAfterBeep('Round 1')}},
  tmode(v){TC.mode=v;saveT();render()},tstep(v,p){tset(p,tget(p)+ +v);render();document.querySelector(`[data-p="${p}"][data-v="${v}"]`)?.focus()},
  tadd(v){if(TC.mix.segs.length<20)TC.mix.segs.push({k:v,s:v==='work'?60:30});saveT();render()},tdel(v){TC.mix.segs.splice(+v,1);saveT();render()},
  tgo(){if(!phases(TC).some(p=>p.k==='work'))return;R={mode:TC.mode,ph:phases(TC),start:Date.now(),paused:null,rounds:[],fin:null};rTone='';awake();primeVoice();saveT();render();tmTick();scrollTo(0,0)},
@@ -138,8 +140,8 @@ const A={
  retry(){location.reload()},
  light(v){st.light={...st.light,[v]:!st.light[v]};planWeek=+v;saveState();render()},
  pw(v){planWeek=+v;render()},hint(){ls.set('hint',1);render()},
- async copy(){const t=dump();try{await navigator.clipboard.writeText(t);msg='Copied. Paste it where you want to restore it.'}catch{impTxt=t;msg='Copying was blocked. Select the text in the box and copy it yourself.'}render()},
- async file(){const n='bumper-backup-'+new Date().toLocaleDateString('sv')+'.json',f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}msg='Backup ready.'}catch(e){msg=e?.name==='AbortError'?'':'Could not save the file. Use Copy my data instead.'}render()},
+ async copy(){const t=dump();if(NATIVE){toNative('copy',{text:t});msg='Copied. Paste it where you want to restore it.';return render()}try{await navigator.clipboard.writeText(t);msg='Copied. Paste it where you want to restore it.'}catch{impTxt=t;msg='Copying was blocked. Select the text in the box and copy it yourself.'}render()},
+ async file(){const n='bumper-backup-'+new Date().toLocaleDateString('sv')+'.json';if(NATIVE)return toNative('share',{text:dump(),name:n});const f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}msg='Backup ready.'}catch(e){msg=e?.name==='AbortError'?'':'Could not save the file. Use Copy my data instead.'}render()},
  async restore(){const x=parseBackup(impTxt);if(!x){msg='That is not a backup from this app. Copy it again, from the first { to the last }.';render();return}
   if(st&&!two('restore'))return;try{for(const h of hist)if(!x.sessions.some(s=>s.id===h.id))await db.doc('sessions/'+h.id).delete();for(const {id,...h} of x.sessions)await save('sessions/'+id,h);await save('app/state',x.state);st=x.state;hist=x.sessions.sort((a,b)=>b.ts-a.ts);impTxt='';err='';ls.set('setup',null);view='progress';show('progress')}catch{msg='The restore did not finish. Try again.';render()}}};
 /* ---------- backup ---------- */
@@ -149,7 +151,7 @@ function parseBackup(t){try{const x=JSON.parse(t);if(x.app!=='barbell-plan'||!x.
 document.addEventListener('input',e=>{if(e.target.id==='imp')impTxt=e.target.value});
 document.addEventListener('change',async e=>{if(e.target.id==='impf'&&e.target.files[0]){impTxt=await e.target.files[0].text();msg='File loaded. Tap Restore this backup.';render()}});
 function sync(){document.querySelectorAll('.set input').forEach(i=>{if(i!==document.activeElement)i.value=i.dataset.f==='w'?kg(at(i.dataset.p).w):at(i.dataset.p).r});const h=$('#hc');if(h)h.innerHTML=heroCur();const rb=$('.dock [data-a=rep]'),rv=$('#rv');if(rb&&rv)rv.textContent=at(rb.dataset.p).r;dockText()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;try{ac??=new (self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}A[b.dataset.a](b.dataset.v,b.dataset.p)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!NATIVE)try{ac??=new (self.AudioContext||self.webkitAudioContext)();const x=ac;x.resume();setTimeout(()=>{if(ac===x&&x.state!=='running'){ac=null;x.close().catch(()=>{})}},600)}catch{}A[b.dataset.a](b.dataset.v,b.dataset.p)});
 document.addEventListener('input',e=>{if(e.target.id?.startsWith('new-')){const s=ls.get('setup')||{};s[e.target.id]=e.target.value;ls.set('setup',s)}});
 document.addEventListener('change',e=>{const i=e.target;
  if(i.dataset.f){const s=at(i.dataset.p),[b,x,n]=i.dataset.p.split('-').map(Number),v=Math.max(0,num(i.value,s[i.dataset.f]));if(i.dataset.f==='r')s.r=Math.round(v);else{s.w=v;if(s.t==='work')d.blocks[b].items[x].sets.slice(n+1).forEach(o=>{if(!o.done&&o.t==='work')o.w=v})}i.value=i.dataset.f==='w'?kg(s.w):s.r;saveDraft();sync()}
