@@ -76,8 +76,20 @@ function levelOf(t,max){let i=-1;while(i<4&&max>=t[i+1])i++;return{i,next:i<4?t[
 // Dumbbells: 1 kg steps up to 10 kg, 2 kg steps above. Everything else uses its own step.
 const snap=(e,w)=>e.db?(w<=10?Math.max(1,Math.round(w)):Math.round(w/2)*2):Math.max(e.inc,rnd(w,e.inc));
 const up=(e,w)=>snap(e,w+(e.db?(w<10?1:2):e.inc)),down=(e,w)=>{const n=w-(e.db?(w<=10?1:2):e.inc);return n>0?snap(e,n):e.db?1:0};
+/* ---------- nutrition ---------- */
+// Resting energy from weight, sex and age: Schofield equations, FAO/WHO/UNU table 5.2 [from age, kcal per kg, plus]
+const REST={m:[[18,15.057,692.2],[30,11.472,873.1],[60,11.711,587.7]],f:[[18,14.818,486.6],[30,8.126,845.6],[60,9.082,658.5]]};
+// Daily life without training, as a multiple of resting energy
+const ACT={sit:['Sitting',1.4],feet:['On your feet',1.6],phys:['Physical',1.8]};
+// Energy against maintenance, protein in g per kg
+const GOAL={keep:['Stay the same',1,1.8],gain:['Build muscle',1.1,1.8],lose:['Lose fat',.85,2.2]};
+function macros(s,now){const age=s.dob?ageOn(s.dob,now):null;if(!s.sex||!(s.bw>=35&&s.bw<=250)||age==null||age<18||age>100)return null;
+ const [,k,c]=REST[s.sex].filter(r=>age>=r[0]).at(-1),rest=k*s.bw+c;
+ const train=4*(40/60)*4*s.bw/7; // four 40-minute sessions a week, lifting at about 4 kcal per kg an hour above rest
+ const keep=rest*ACT[s.act][1]+train,[,f,p]=GOAL[s.goal],kcal=Math.round(Math.max(rest,keep*f+s.kcal)/50)*50,r5=v=>Math.round(v/5)*5;
+ const protein=r5(s.bw*p),fat=r5(kcal*.28/9);return{kcal,protein,fat,carbs:Math.max(0,r5((kcal-protein*4-fat*9)/4)),keep:Math.round(keep/50)*50,min:Math.round(rest/50)*50}}
 function norm(s){
- s=clone(s);const o={pr:{},tm:{},cycle:Math.max(1,num(s.cycle,1)|0),week:Math.min(13,Math.max(1,num(s.week,1)|0)),done:(s.done||[]).filter(k=>DAYS[k]),acc:s.acc||{},swap:s.swap||{},bar:num(s.bar,20),step:num(s.step,1)||1,bw:num(s.bw,0),hf:num(s.hf,0),sex:s.sex==='m'||s.sex==='f'?s.sex:'',dob:/^\d{4}-\d\d-\d\d$/.test(s.dob)?s.dob:'',tested:s.tested||{},last:s.last||null,notes:s.notes||[],light:{4:!!s.light?.[4],8:s.light?.[8]!==false}};
+ s=clone(s);const o={pr:{},tm:{},cycle:Math.max(1,num(s.cycle,1)|0),week:Math.min(13,Math.max(1,num(s.week,1)|0)),done:(s.done||[]).filter(k=>DAYS[k]),acc:s.acc||{},swap:s.swap||{},bar:num(s.bar,20),step:num(s.step,1)||1,bw:num(s.bw,0),hf:num(s.hf,0),sex:s.sex==='m'||s.sex==='f'?s.sex:'',dob:/^\d{4}-\d\d-\d\d$/.test(s.dob)?s.dob:'',tested:s.tested||{},last:s.last||null,notes:s.notes||[],light:{4:!!s.light?.[4],8:s.light?.[8]!==false},act:ACT[s.act]?s.act:'sit',goal:GOAL[s.goal]?s.goal:'keep',kcal:Math.min(800,Math.max(-800,num(s.kcal,0)))};
  for(const l in LIFTS){o.pr[l]=num(s.pr?.[l]);o.tm[l]=num(s.tm?.[l])||o.pr[l]*.9}
  return o}
 function warm(st,W,lift,heavy){
@@ -143,4 +155,4 @@ function clash(st,key,now){if(!st.last)return'';const g=day(now)-day(st.last.ts)
  const legs=['squat','deadlift'];if(g<2&&legs.includes(key)&&legs.includes(p)&&p!==key)return`You did ${DAYS[p].toLowerCase()} yesterday and this is heavy on the same muscles.`;
  const press=['bench','build'];if(g<2&&press.includes(key)&&press.includes(p)&&p!==key)return`You did ${DAYS[p].toLowerCase()} yesterday and this has heavy pressing again.`;
  return''}
-if(typeof self!=='undefined')self.logic={standards,levelOf,ageOn,norm,build,minutes,apply,order,clash,WEEKS,weekAt,KEYS,EX,accTarget};
+if(typeof self!=='undefined')self.logic={standards,levelOf,ageOn,norm,build,minutes,apply,order,clash,WEEKS,weekAt,macros,KEYS,EX,accTarget};

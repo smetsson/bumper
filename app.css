@@ -109,6 +109,9 @@ details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px 
 .big3{grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 14px}.big3 label{color:var(--on)}.big3 input{background:color-mix(in srgb,var(--c) 66%,#000);border-color:transparent;color:var(--on);font-size:30px;font-weight:900;height:64px;padding:6px 10px}
 [data-day=deadlift] .big3 input{background:#17120a;color:#ffc61a}
 .full{display:block;margin-top:16px}textarea{display:block;margin:6px 0 10px;resize:vertical}input[type=file]{padding:10px}
+/* nutrition */
+.fig{flex:none}.eat .fig b{font-size:clamp(28px,9vw,36px)}
+.mac{display:flex;gap:5px;margin:16px 0 8px}.mac div{flex:1 1 74px}.mac i{display:block;height:16px;border-radius:5px;background:var(--c);margin-bottom:8px}.mac div+div i{opacity:.7}.mac div+div+div i{opacity:.42}.mac b{display:block;font-size:22px;font-weight:900;line-height:1.1;white-space:nowrap}.mac span{font-size:14px;color:var(--dim)}
 /* timer */
 .modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.modes button{flex:1 1 92px;background:color-mix(in srgb,var(--c) 72%,#000);color:var(--on)}[data-day=deadlift] .modes button{background:#e0a900}.modes button[aria-pressed=true]{background:var(--on)!important;color:#12100f}[data-day=deadlift] .modes button[aria-pressed=true]{color:#ffc61a}
 .tf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0}.tf+.tf{border-top:1px solid var(--line)}.tf b{flex:1 1 130px}.tf.long b{flex-basis:100%}.tf input{width:62px;padding:4px;text-align:center;font-size:21px;font-weight:800;background:var(--hi);border-color:transparent}.tf button{width:46px;padding:0;font-size:21px}.tf span{font-size:14px;color:var(--dim)}.tf select{width:100px}

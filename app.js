@@ -139,6 +139,7 @@ const A={
  async create(){const pr={};for(const l in LIFTS)pr[l]=num($('#new-'+l).value);if(Object.values(pr).some(x=>x<20||x>500)){const e=$('#err');e.hidden=false;e.textContent='Enter a max between 20 and 500 kg for each lift.';return}st=norm({pr});await saveState();ls.set('setup',null);show('today')},
  retry(){location.reload()},
  light(v){st.light={...st.light,[v]:!st.light[v]};planWeek=+v;saveState();render()},
+ kcal(v){st.kcal=Math.min(800,Math.max(-800,st.kcal+ +v));saveState();$('#food').innerHTML=food()},
  pw(v){planWeek=+v;render()},hint(){ls.set('hint',1);render()},
  async copy(){const t=dump();if(NATIVE){toNative('copy',{text:t});msg='Copied. Paste it where you want to restore it.';return render()}try{await navigator.clipboard.writeText(t);msg='Copied. Paste it where you want to restore it.'}catch{impTxt=t;msg='Copying was blocked. Select the text in the box and copy it yourself.'}render()},
  async file(){const n='bumper-backup-'+new Date().toLocaleDateString('sv')+'.json';if(NATIVE)return toNative('share',{text:dump(),name:n});const f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}msg='Backup ready.'}catch(e){msg=e?.name==='AbortError'?'':'Could not save the file. Use Copy my data instead.'}render()},
@@ -158,7 +159,7 @@ document.addEventListener('change',e=>{const i=e.target;
  else if(i.dataset.swap){const [b,x]=i.dataset.swap.split('-').map(Number),o=d.blocks[b].items[x];st.swap[o.slot]=i.value;const z=o.sets.slice(-1)[0],n=accItem(st,i.value,o.cfg,weekAt(st,d.week),d.ease?.9:1);if(z.end)Object.assign(n.sets.slice(-1)[0],{rest:z.rest,end:1});n.sets.forEach(s=>s.pw=s.w);d.blocks[b].items[x]=n;saveState();saveDraft();render()}
  else if(i.dataset.n&&st&&!i.id.startsWith('new-')){const k=i.dataset.n,v=num(i.value);
   if(k.startsWith('pr-')){const l=k.slice(3);if(v>=20&&v<=500&&v!==st.pr[l]){st.pr[l]=v;st.tm[l]=v*.9;delete st.tested[l]}else i.value=kg(st.pr[l])}
-  else if(k==='week'){st.week=v;st.done=[];st.notes=[]}else if(k==='bar'){if(v>=5&&v<=30)st.bar=v;else i.value=kg(st.bar)}else if(k==='sex'||k==='dob')st[k]=i.value;else st[k]=v;saveState();const L=$('#lv');if(L)L.innerHTML=levels()}});
+  else if(k==='week'){st.week=v;st.done=[];st.notes=[]}else if(k==='bar'){if(v>=5&&v<=30)st.bar=v;else i.value=kg(st.bar)}else if(k==='sex'||k==='dob'||k==='act'||k==='goal')st[k]=i.value;else st[k]=v;saveState();const L=$('#lv');if(L)L.innerHTML=levels();const F=$('#food');if(F)F.innerHTML=food()}});
 addEventListener('hashchange',()=>{if(!d&&st)show(location.hash.slice(1))});
 /* ---------- boot ---------- */
 async function boot(){
